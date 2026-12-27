@@ -1,0 +1,53 @@
+{
+  "name": "onyx-editor",
+  "version": "1.0.0",
+  "description": "Onyx - Fast, offline, privacy-first text, code & Markdown editor",
+  "main": "main.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Onyx",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron-builder": "^24.13.3",
+    "electron": "^31.7.7"
+  },
+  "build": {
+    "appId": "com.onyx.editor",
+    "productName": "Onyx",
+    "directories": {
+      "output": "release_out"
+    },
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "screenshot.html",
+      "screenshot.js",
+      "preload_ss.js",
+      "tray.png",
+      "index.html",
+      "icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend_dist/mojian_backend.exe",
+        "to": "mojian_backend.exe"
+      }
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "portable"
+      ],
+      "artifactName": "Onyx.${ext}"
+    },
+    "portable": {
+      "artifactName": "Onyx.${ext}"
+    }
+  }
+}

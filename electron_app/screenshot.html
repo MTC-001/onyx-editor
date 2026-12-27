@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none';">
+<title>Onyx 截图</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1e293b; user-select: none; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+  #cv { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: crosshair; }
+  .pill {
+    position: fixed; left: 50%; top: 36px; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92); color: #f8fafc; padding: 9px 18px; border-radius: 22px;
+    font-size: 13.5px; letter-spacing: 0.2px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); pointer-events: none; z-index: 10;
+    border: 1px solid rgba(148, 163, 184, 0.25); max-width: calc(100vw - 32px); text-align: center;
+  }
+  #size-badge {
+    position: fixed; display: none; background: rgba(15, 23, 42, 0.9); color: #e2e8f0;
+    font-size: 12px; font-family: Consolas, monospace; padding: 3px 8px; border-radius: 5px; pointer-events: none; z-index: 10;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+  }
+  #tool-bar {
+    position: fixed; display: none; flex-direction: column; align-items: stretch; gap: 5px; padding: 7px 9px;
+    background: rgba(15, 23, 42, 0.95); border-radius: 11px; box-shadow: 0 10px 28px rgba(0,0,0,0.42);
+    border: 1px solid rgba(148, 163, 184, 0.28); z-index: 20; max-width: calc(100vw - 20px); width: max-content;
+  }
+  .trow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .tbtn {
+    height: 30px; min-width: 33px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px;
+    background: transparent; color: #e2e8f0; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; font-family: inherit;
+  }
+  .tbtn:hover { background: rgba(148, 163, 184, 0.16); }
+  .tbtn.active { background: #2563eb; color: #fff; border-color: rgba(147,197,253,0.5); }
+  .tbtn.toggle-opt { border-color: rgba(148, 163, 184, 0.28); background: rgba(255,255,255,0.05); font-size: 12px; min-width: 32px; padding: 0 7px; }
+  .tbtn.toggle-opt.active { background: rgba(37, 99, 235, 0.9); border-color: #60a5fa; color: #fff; }
+  .tbtn.primary { background: #2563eb; color: #fff; font-weight: 600; padding: 0 14px; min-width: 78px; height: 32px; border-color: #3b82f6; }
+  .tbtn.primary:hover { background: #1d4ed8; }
+  .tbtn.cancel-btn {
+    background: rgba(255, 255, 255, 0.10); color: #f1f5f9; font-weight: 500; padding: 0 14px; min-width: 64px; height: 32px;
+    border-color: rgba(148, 163, 184, 0.35);
+  }
+  .tbtn.cancel-btn:hover { background: rgba(255, 255, 255, 0.18); color: #ffffff; }
+  .tsep { width: 1px; height: 20px; background: rgba(148, 163, 184, 0.28); margin: 0 3px; flex-shrink: 0; }
+  .tlabel { color: #94a3b8; font-size: 11.5px; margin: 0 2px 0 4px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); cursor: pointer; padding: 0; flex-shrink: 0; }
+  .dot.active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(59,130,246,0.75); }
+  .dot.light { border-color: rgba(15,23,42,0.6); }
+  #text-input {
+    position: fixed; display: none; z-index: 30; height: 34px; font-size: 18px; padding: 0 9px;
+    font-family: "Microsoft YaHei", sans-serif; border-radius: 5px; outline: none; max-width: calc(100vw - 20px);
+    background: rgba(255, 255, 255, 0.96); color: #0f172a; box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="pill" id="tip-pill">拖动鼠标框选截图区域 · 框选后点右侧按钮加图形、线条与文字 · Enter 保存截图，Esc 取消</div>
+<div id="size-badge"></div>
+<input type="text" id="text-input" maxlength="200" placeholder="输入标注文字，回车确定，Esc 取消" />
+
+<div id="tool-bar">
+  <div class="trow" id="tools-row1">
+    <button class="tbtn active" data-tool="select" title="移动或调整选区大小">框选</button>
+    <button class="tbtn" data-tool="rect" title="画矩形方框">矩形</button>
+    <button class="tbtn" data-tool="ellipse" title="画椭圆框">椭圆</button>
+    <button class="tbtn" data-tool="circle" title="画正圆形">圆形</button>
+    <button class="tbtn" data-tool="triangle" title="画三角形">三角</button>
+    <button class="tbtn" data-tool="line" title="画直线">直线</button>
+    <button class="tbtn" data-tool="arrow" title="画箭头指向重点">箭头</button>
+    <button class="tbtn" data-tool="polyline" title="依次点击添加折线顶点，双击或回车结束">折线</button>
+    <button class="tbtn" data-tool="pen" title="自由画笔涂抹">画笔</button>
+    <button class="tbtn" data-tool="text" title="点击放置文字标注（可在下方调字号粗细）">文字</button>
+    <button class="tbtn" data-tool="mosaic" title="对敏感信息打马赛克">马赛克</button>
+  </div>
+  <div class="trow" id="tools-row2">
+    <span class="tlabel">线宽</span>
+    <button class="tbtn toggle-opt" data-width="2" title="细线宽 2px">细</button>
+    <button class="tbtn toggle-opt active" data-width="3.5" title="中等线宽 3.5px">中</button>
+    <button class="tbtn toggle-opt" data-width="6" title="粗线宽 6px">粗</button>
+    <button class="tbtn toggle-opt" id="opt-dash" title="开启/关闭虚线样式（作用于直线、箭头、矩形、圆、椭圆、三角、折线）">虚线</button>
+    <span class="tsep"></span>
+    <span class="tlabel">字</span>
+    <button class="tbtn toggle-opt" data-fontsize="15" title="小字号 15px">小</button>
+    <button class="tbtn toggle-opt active" data-fontsize="20" title="中字号 20px">中</button>
+    <button class="tbtn toggle-opt" data-fontsize="28" title="大字号 28px">大</button>
+    <button class="tbtn toggle-opt active" id="opt-bold" style="font-weight:800" title="文字加粗开关">B</button>
+    <span class="tsep"></span>
+    <button class="dot active" data-color="#ef4444" style="background:#ef4444" title="红色"></button>
+    <button class="dot" data-color="#f59e0b" style="background:#f59e0b" title="橙色"></button>
+    <button class="dot" data-color="#3b82f6" style="background:#3b82f6" title="蓝色"></button>
+    <button class="dot" data-color="#22c55e" style="background:#22c55e" title="绿色"></button>
+    <button class="dot" data-color="#111827" style="background:#111827" title="黑色"></button>
+    <button class="dot light" data-color="#ffffff" style="background:#ffffff" title="白色（文字自动配深色描边）"></button>
+    <span class="tsep"></span>
+    <button class="tbtn" id="btn-undo" title="撤销上一个标注 (Ctrl+Z)">撤销</button>
+    <button class="tbtn" id="btn-redo" title="重做 (Ctrl+Y 或 Ctrl+Shift+Z)">重做</button>
+    <span class="tsep"></span>
+    <button class="tbtn primary" id="btn-done" title="保存截图并复制到 Windows 剪贴板 (Enter)">保存截图</button>
+    <button class="tbtn cancel-btn" id="btn-cancel" title="取消截图 (Esc)">取消</button>
+  </div>
+</div>
+
+<script src="screenshot.js"></script>
+</body>
+</html>

@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<title>Onyx</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<div class="toolbar" role="toolbar" aria-label="文件与视图工具栏">
+  <div class="tb-group">
+    <button class="btn" id="btn-new" title="新建独立标签页 (Ctrl+N)：不影响当前已打开的文件">新建</button>
+    <button class="btn" id="btn-open" title="打开文件（支持多选，Ctrl+O）：按后缀识别语法，未知后缀默认纯文本打开">打开</button>
+    <div class="dropdown-wrap">
+      <button class="btn icon" data-dd="recent-dd" title="最近打开的文件" style="width:auto;padding:0 6px;">最近 ▾</button>
+      <div class="dropdown" id="recent-dd"></div>
+    </div>
+    <button class="btn" id="btn-save" title="保存当前标签页 (Ctrl+S)">保存</button>
+    <button class="btn" id="btn-saveas" title="另存为新文件 (Ctrl+Shift+S)">另存为</button>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="tb-group">
+    <button class="btn" id="btn-find" title="查找与替换栏（点一次开，再点一次关）：Ctrl+F 查找 / Ctrl+H 替换">查找</button>
+    <div class="dropdown-wrap">
+      <button class="btn" id="btn-invisible" data-dd="invisible-dd" title="不可见字符显示选项（可单选或组合勾选；Ctrl+Alt+U 一键全开/全关）">显示 ▾</button>
+      <div class="dropdown menu-dd inv-dd" id="invisible-dd">
+        <button type="button" class="dd-item dd-check" data-inv-all="1" title="一次开启或关闭下面全部四类字符显示"><span class="dd-tick"></span><span>显示所有字符</span><span class="dd-hint">Ctrl+Alt+U</span></button>
+        <div class="dd-sep"></div>
+        <button type="button" class="dd-item dd-check" data-inv-opt="spaceTab" title="半角空格显示为圆点 ·，制表符 Tab 显示为箭头 →"><span class="dd-tick"></span><span>显示空格和制表符</span><span class="dd-hint">· →</span></button>
+        <button type="button" class="dd-item dd-check" data-inv-opt="newline" title="在行尾显示换行标记 ↵"><span class="dd-tick"></span><span>显示换行符</span><span class="dd-hint">↵</span></button>
+        <button type="button" class="dd-item dd-check" data-inv-opt="nonPrint" title="显示不间断空格 NBSP、零宽字符、BOM 等肉眼难辨的非打印字符"><span class="dd-tick"></span><span>显示非打印字符</span><span class="dd-hint">⍽ / ZW</span></button>
+        <button type="button" class="dd-item dd-check" data-inv-opt="ctrlUnicode" title="显示 0x00-0x1F 控制符（如 0x01 分隔符）、0x7F DEL 及 U+0085/U+2028/U+2029 等 Unicode 换行符，附十六进制图例"><span class="dd-tick"></span><span>显示控制字符和 Unicode 换行符</span><span class="dd-hint">0x01</span></button>
+      </div>
+    </div>
+    <button class="btn" id="btn-outline" title="展开或折叠 Markdown 大纲目录（按下/高亮为展开状态）">大纲</button>
+    <button class="btn" id="btn-split-tabs" title="并排对照显示另一个已打开的标签（支持左右/上下、同步滚动）">并排</button>
+    <button class="btn" id="btn-diff-toggle" title="对比两个文档的差异（可选已打开标签或磁盘文件，类似 Beyond Compare）">对比</button>
+  </div>
+  <div class="tb-group" id="view-seg-wrap">
+    <div class="seg" role="group" aria-label="Markdown 视图模式">
+      <button data-view="edit" title="仅编辑 (Ctrl+1)">编辑</button>
+      <button data-view="split" class="active" title="分屏预览 (Ctrl+2)">分屏</button>
+      <button data-view="preview" title="仅预览 (Ctrl+3)">预览</button>
+    </div>
+  </div>
+  <div class="tb-sep" id="lang-group-sep"></div>
+  <div class="lang-group" id="lang-group" title="当前高亮语法（默认按文件后缀识别，未知后缀按纯文本 TXT）">
+    <span class="lang-tag">语法</span>
+    <select class="select lang-select" id="lang-select" aria-label="语法高亮语言"></select>
+    <button class="lang-detect-btn" id="btn-detect-lang" title="立即分析当前文本内容识别语法（仅改变着色显示，不修改文件后缀和内容）">识别</button>
+  </div>
+  <div class="tb-spacer"></div>
+  <div class="tb-group">
+    <button class="btn" id="btn-export" title="把当前 Markdown 导出为独立 HTML 文件">导出 HTML</button>
+    <button class="btn" id="btn-theme" title="切换浅色/深色主题">深色</button>
+    <button class="btn" id="btn-hotkeys" title="查看并自定义软件快捷键组合">快捷键</button>
+    <button class="btn" id="btn-privacy" title="独立查看隐私与安全说明、管理本地数据文件">隐私</button>
+    <button class="btn" id="btn-help" title="使用说明与功能总览">说明</button>
+    <button class="btn" id="btn-settings" title="界面、关闭行为、数据保存位置与系统集成设置">设置</button>
+  </div>
+</div>
+
+<div class="toolbar toolbar2" id="toolbar2" role="toolbar" aria-label="格式与内置工具箱工具栏">
+  <div class="tb-group" id="md-format-group">
+    <button class="btn icon md-btn" data-cmd="bold" title="加粗 (Ctrl+B)" style="font-weight:800">B</button>
+    <button class="btn icon md-btn" data-cmd="italic" title="斜体 (Ctrl+I)" style="font-style:italic;font-family:serif">I</button>
+    <button class="btn icon md-btn" data-cmd="bolditalic" title="粗斜体 (Ctrl+Alt+B)" style="font-weight:800;font-style:italic">BI</button>
+    <button class="btn icon md-btn" data-cmd="strike" title="删除线 (Ctrl+Shift+X)" style="text-decoration:line-through">S</button>
+    <button class="btn icon md-btn" data-cmd="code" title="行内代码 (Ctrl+E)">&lt;/&gt;</button>
+    <button class="btn icon md-btn" data-cmd="h1" title="一级标题 # (Ctrl+Alt+1)">H1</button>
+    <button class="btn icon md-btn" data-cmd="h2" title="二级标题 ## (Ctrl+Alt+2)">H2</button>
+    <button class="btn icon md-btn" data-cmd="h3" title="三级标题 ### (Ctrl+Alt+3)">H3</button>
+    <button class="btn icon md-btn" data-cmd="h4" title="四级标题 #### (Ctrl+Alt+4)">H4</button>
+    <button class="btn icon md-btn" data-cmd="quote" title="引用块 > (Ctrl+Shift+.)">❝</button>
+    <button class="btn icon md-btn" data-cmd="codeblock" title="围栏代码块 ``` (Ctrl+Shift+C)" style="font-size:11px">{ }</button>
+    <button class="btn icon md-btn" data-cmd="link" title="插入超链接 (Ctrl+K)" style="font-size:12px;width:32px">链接</button>
+    <button class="btn icon md-btn" data-cmd="image" title="插入本地图片 (Ctrl+Shift+I)" style="font-size:12px;width:32px">图片</button>
+    <button class="btn icon md-btn" data-cmd="ul" title="无序列表 - (Ctrl+Shift+L)">•≡</button>
+    <button class="btn icon md-btn" data-cmd="ol" title="有序列表 1. (Ctrl+Shift+O)">1.</button>
+    <button class="btn icon md-btn" data-cmd="task" title="任务列表 - [ ] (Ctrl+Shift+T)">☑</button>
+    <button class="btn icon md-btn" data-cmd="table" title="插入三列表格">⊞</button>
+    <button class="btn icon md-btn" data-cmd="hr" title="分割线 ---">―</button>
+    <button class="btn icon md-btn" data-cmd="details" title="插入可折叠详情块 &lt;details&gt;" style="font-size:12px;width:32px">折叠</button>
+    <button class="btn icon md-btn" data-cmd="datetime" title="在光标处插入当前日期与时间" style="font-size:12px;width:32px">时间</button>
+    <button class="btn icon md-btn" data-cmd="clearfmt" title="清除选中行的标题/列表/引用前缀及加粗斜体符号" style="font-size:12px;width:32px">清除</button>
+  </div>
+  <div class="tb-group" id="code-tool-group" style="display:none">
+    <button class="btn tool-btn" id="ctx-comment" title="按当前语法切换注释 (Ctrl+/)">注释</button>
+    <button class="btn tool-btn icon" id="ctx-indent-inc" title="增加选中行缩进 (Tab)" style="font-size:15px">⇥</button>
+    <button class="btn tool-btn icon" id="ctx-indent-dec" title="减少选中行缩进 (Shift+Tab)" style="font-size:15px">⇤</button>
+    <div class="dropdown-wrap">
+      <button class="btn tool-btn ctx-fold-btn" id="btn-fold-menu" data-dd="fold-dd" title="语法层级折叠">折叠 ▾</button>
+      <div class="dropdown menu-dd fold-dd" id="fold-dd">
+        <button class="dd-item" id="mb-fold-cur">折叠/展开当前层级</button>
+        <button class="dd-item" id="mb-fold-all">全部折叠</button>
+        <button class="dd-item" id="mb-unfold-all">全部展开</button>
+        <div class="dd-sec-title">行号旁小三角可单独折叠</div>
+      </div>
+    </div>
+  </div>
+  <div class="tb-sep" id="view-tools-sep"></div>
+  <div class="tb-group" id="tool-menus-group">
+    <button class="btn tool-btn" id="btn-csv-toggle" title="把当前内容解析为 CSV/TSV 表格视图直接编辑单元格，也可切回源码">表格</button>
+    <button class="btn tool-btn" id="btn-json-tree" title="把当前 JSON 以可折叠树形视图查看、筛选与编辑">JSON 树</button>
+    <div class="dropdown-wrap">
+      <button class="btn tool-btn" id="btn-format-menu" data-dd="format-dd" title="按语言格式化与转换">格式化 ▾</button>
+      <div class="dropdown menu-dd format-dd" id="format-dd"></div>
+    </div>
+    <div class="dropdown-wrap">
+      <button class="btn tool-btn" data-dd="enc-dd" title="编码转换与字符集另存">编码转换 ▾</button>
+      <div class="dropdown menu-dd enc-dd" id="enc-dd">
+        <div class="dd-sec-title">Base64</div>
+        <button class="dd-item" data-tact="base64_encode">Base64 编码</button>
+        <button class="dd-item" data-tact="base64_encode_gbk">Base64 编码 GBK</button>
+        <button class="dd-item" data-tact="base64_decode">Base64 解码</button>
+        <button class="dd-item" data-tact="base64_decode_gbk">Base64 解码 GBK</button>
+
+        <div class="dd-sec-title">URL 编码</div>
+        <button class="dd-item" data-tact="url_encode">URL 编码</button>
+        <button class="dd-item" data-tact="url_encode_plus">URL 表单编码</button>
+        <button class="dd-item" data-tact="url_decode">URL 解码</button>
+        <button class="dd-item" data-tact="url_decode_plus">URL 表单解码</button>
+
+        <div class="dd-sec-title">Unicode 与 HTML</div>
+        <button class="dd-item" data-tact="unicode_escape">Unicode 编码</button>
+        <button class="dd-item" data-tact="unicode_unescape">Unicode 解码</button>
+        <button class="dd-item" data-tact="html_escape">HTML 转义</button>
+        <button class="dd-item" data-tact="html_unescape">HTML 解码</button>
+
+        <div class="dd-sec-title">十六进制与哈希</div>
+        <button class="dd-item" data-tact="hex_encode">Hex 编码</button>
+        <button class="dd-item" data-tact="hex_decode">Hex 解码</button>
+        <button class="dd-item" data-tact="md5_hash">MD5 摘要</button>
+        <button class="dd-item" data-tact="sha256_hash">SHA-256 摘要</button>
+
+        <div class="dd-sec-title">字符集另存</div>
+        <button class="dd-item" data-saveenc="gb2312">另存为 GB2312</button>
+        <button class="dd-item" data-saveenc="gbk">另存为 GBK</button>
+        <button class="dd-item" data-saveenc="gb18030">另存为 GB18030</button>
+        <button class="dd-item" data-saveenc="utf-8">另存为 UTF-8</button>
+        <button class="dd-item" data-saveenc="utf-8-sig">另存为 UTF-8 带 BOM</button>
+        <button class="dd-item" data-saveenc="utf-16">另存为 UTF-16</button>
+
+        <div class="dd-note" id="enc-note">当前文件编码：UTF-8</div>
+      </div>
+    </div>
+    <div class="dropdown-wrap">
+      <button class="btn tool-btn" data-dd="line-dd" title="行处理与大小写批量工具">文本处理 ▾</button>
+      <div class="dropdown menu-dd" id="line-dd">
+        <button class="dd-item" data-lact="upper">选中内容转大写</button>
+        <button class="dd-item" data-lact="lower">选中内容转小写</button>
+        <button class="dd-item" data-lact="trim_right">去除行尾多余空格</button>
+        <button class="dd-item" data-lact="remove_blank">删除空行</button>
+        <button class="dd-item" data-lact="dedup">行去重</button>
+        <button class="dd-item" data-lact="sort_asc">行排序 A → Z</button>
+        <button class="dd-item" data-lact="sort_desc">行排序 Z → A</button>
+        <button class="dd-item" data-lact="reverse_lines">行顺序反转</button>
+        <button class="dd-item" data-lact="tab_to_space">Tab 转 4 空格</button>
+        <button class="dd-item" data-lact="space_to_tab">行首 4 空格转 Tab</button>
+      </div>
+    </div>
+  </div>
+  <div class="tb-spacer"></div>
+  <span style="font-size:12px;color:var(--text-dim);padding-right:6px" id="mode-hint">Markdown 模式</span>
+</div>
+
+<div class="findbar" id="findbar">
+  <input type="text" id="find-input" placeholder="查找内容..." aria-label="查找">
+  <span class="find-count" id="find-count">0 / 0</span>
+  <button class="btn bordered" id="find-prev" title="上一个 (Shift+F3)">↑</button>
+  <button class="btn bordered" id="find-next" title="下一个 (F3 / Enter)">↓</button>
+  <input type="text" id="replace-input" placeholder="替换为..." aria-label="替换为">
+  <button class="btn bordered" id="replace-one">替换</button>
+  <button class="btn bordered" id="replace-all">全部替换</button>
+  <label class="chk-label"><input type="checkbox" id="find-case"> 区分大小写</label>
+  <label class="chk-label"><input type="checkbox" id="find-regex"> 正则</label>
+  <label class="chk-label" title="在编辑器内实时高亮显示全部匹配项（支持正则），黄色为普通匹配，橙色为当前匹配"><input type="checkbox" id="find-highlight" checked> 高亮全部</label>
+  <select class="select find-scope-select" id="find-scope" title="查找范围：只查当前标签，或在多个已打开标签里一起查">
+    <option value="current">当前标签</option>
+    <option value="all">全部标签</option>
+    <option value="custom">选定标签…</option>
+  </select>
+  <button class="btn bordered" id="find-results-btn" title="按当前所选范围查找全部匹配并列出结果清单（点击结果可跳转到对应标签位置）">结果列表</button>
+  <div class="tb-spacer"></div>
+  <button class="btn icon" id="find-close" title="关闭 (Esc)">✕</button>
+</div>
+
+<div class="banner crash-banner" id="crash-banner">
+  <span id="crash-text">检测到上次异常退出时存在未保存的标签页快照。</span>
+  <button class="btn primary" id="crash-restore">恢复全部未保存标签</button>
+  <button class="btn bordered" id="crash-ignore">忽略并清除</button>
+</div>
+
+<div class="banner crash-banner" id="recovery-banner" style="display:none">
+  <span id="recovery-text">检测到上次选择「不存原文件」时保留的恢复副本。</span>
+  <button class="btn primary" id="recovery-restore">恢复为标签</button>
+  <button class="btn bordered" id="recovery-ignore">删除副本</button>
+</div>
+
+<div class="banner" id="draft-banner">
+  <span id="draft-text">检测到上次未保存的草稿。</span>
+  <button class="btn bordered" id="draft-restore">恢复草稿</button>
+  <button class="btn bordered" id="draft-discard">丢弃草稿</button>
+</div>
+
+<div id="tab-bar" role="tablist" aria-label="已打开的文档标签页">
+  <div class="tab-items" id="tab-items"></div>
+  <div class="tab-bar-actions">
+    <div class="dropdown-wrap">
+      <button class="tab-bar-btn" data-dd="batch-dd" title="多标签批量操作">批量 ▾</button>
+      <div class="dropdown menu-dd batch-dd" id="batch-dd">
+        <button class="dd-item" id="mb-save-all">全部保存</button>
+        <button class="dd-item" id="mb-format-all">批量格式化</button>
+        <div class="dd-sec-title">批量关闭</div>
+        <button class="dd-item" id="mb-close-others">关闭其它标签</button>
+        <button class="dd-item" id="mb-close-right">关闭右侧标签</button>
+        <button class="dd-item" id="mb-close-all">关闭全部标签</button>
+      </div>
+    </div>
+    <button class="tab-add" id="btn-tab-add" title="新建空白标签页 (Ctrl+N)">+</button>
+  </div>
+</div>
+<div id="tab-ctx-menu" class="ctx-menu" style="display:none"></div>
+
+<div class="banner lang-suggest-banner" id="lang-suggest-banner">
+  <span id="lang-suggest-text">检测到内容可能是其它语法格式</span>
+  <button class="btn primary" id="lang-suggest-accept">按对应语法显示</button>
+  <button class="btn bordered" id="lang-suggest-ignore" title="忽略本次提示（文件仍按纯文本显示）">忽略</button>
+</div>
+
+<div class="inv-legend-bar" id="inv-legend-bar" style="display:none"></div>
+
+<div class="workspace" id="workspace">
+  <div id="primary-slot" class="primary-slot">
+  <!-- 普通编辑/预览模式 -->
+  <div id="normal-panes" style="display:flex;flex:1;min-width:0;min-height:0;">
+    <aside class="outline" id="outline-pane">
+      <div class="outline-resizer" id="outline-resizer" title="按住左右拖动调整大纲栏宽度"></div>
+      <div class="pane-header">
+        <span class="ol-head-left">
+          <button class="ol-fold-btn" id="btn-outline-collapse" title="点击折叠收起大纲目录（再点顶部「大纲」按钮即可重新展开）">⟨</button>
+          <span>大纲目录</span>
+        </span>
+        <span id="ol-count" style="font-weight:400"></span>
+      </div>
+      <div class="outline-list" id="outline-list"></div>
+    </aside>
+    <div class="main-split">
+      <section class="pane" id="editor-pane">
+        <div class="pane-header">
+          <span id="editor-title">未命名.txt</span>
+          <span style="font-weight:400" id="dirty-label"></span>
+        </div>
+        <div class="editor-wrap">
+          <div class="gutter" id="gutter">1</div>
+          <div class="fold-col" id="fold-col" style="display:none" title="代码折叠栏"><div class="fold-inner" id="fold-inner"></div></div>
+          <div class="code-stage" id="code-stage">
+            <pre class="hl-layer" id="hl-layer" aria-hidden="true"><code id="hl-code" class="hljs"></code></pre>
+            <textarea id="editor" class="hl-on" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="源码编辑器" placeholder="输入内容..."></textarea>
+          </div>
+        </div>
+      </section>
+      <section class="pane" id="preview-pane">
+        <div class="pane-header"><span>Markdown 实时预览</span><span style="font-weight:400;font-size:11px">外链需确认 · 远程图默认拦截</span></div>
+        <div id="preview-scroll">
+          <article class="markdown-body" id="preview"></article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 大文件只读查看模式 -->
+  <div id="big-pane" style="display:none;flex:1;flex-direction:column;min-width:0;min-height:0;">
+    <div class="big-bar">
+      <span class="big-badge">大文件只读模式</span>
+      <span id="big-meta" style="font-size:12.5px;color:var(--text-dim)">—</span>
+      <span class="tb-sep"></span>
+      <label style="font-size:12px">跳行</label>
+      <input type="number" id="big-jump-input" class="num-input" style="width:120px" min="1" placeholder="行号">
+      <button class="btn bordered" id="big-jump-btn">跳转</button>
+      <button class="btn bordered" id="big-prev-btn">上一页</button>
+      <button class="btn bordered" id="big-next-btn">下一页</button>
+      <select class="select" id="big-page-size" title="每次加载的行数">
+        <option value="1000">1000 行/页</option>
+        <option value="2000" selected>2000 行/页</option>
+        <option value="5000">5000 行/页</option>
+      </select>
+      <div class="tb-spacer"></div>
+      <select class="select" id="big-enc-select" title="手动切换大文件解码方式">
+        <option value="utf-8">按 UTF-8 解码</option>
+        <option value="gb18030">按 GBK/GB18030 解码</option>
+        <option value="latin-1">按 Latin-1 解码</option>
+      </select>
+      <button class="btn bordered" id="big-to-utf8" title="流式转码另存为 UTF-8（原文件不动）">另存为 UTF-8</button>
+      <button class="btn bordered" id="big-to-gbk" title="流式转码另存为 GBK">另存为 GBK</button>
+    </div>
+    <div class="big-bar big-search-bar">
+      <input type="text" id="big-search-input" placeholder="在大文件中搜索..." style="width:360px">
+      <label class="chk-label"><input type="checkbox" id="big-search-regex"> 正则</label>
+      <label class="chk-label"><input type="checkbox" id="big-search-case"> 区分大小写</label>
+      <button class="btn primary" id="big-search-btn">全文搜索</button>
+      <button class="btn bordered" id="big-stop-btn" disabled>停止</button>
+      <button class="btn bordered" id="big-export-search-btn" title="把全部匹配行（带行号）导出为 UTF-8 文本文件">导出全部匹配行</button>
+      <span id="big-search-status" style="font-size:12.5px;color:var(--text-dim)"></span>
+    </div>
+    <div class="big-body">
+      <div class="big-content-wrap" id="big-content-wrap">
+        <div id="big-lines"></div>
+      </div>
+      <aside id="big-results-pane" style="display:none" class="big-results">
+        <div class="pane-header"><span>搜索结果</span><button class="btn icon" id="big-results-close" style="height:24px">✕</button></div>
+        <div class="big-results-list" id="big-results-list"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- CSV 表格视图模式 -->
+  <div id="csv-pane" style="display:none;flex:1;flex-direction:column;min-width:0;min-height:0;">
+    <div class="big-bar">
+      <span class="big-badge">CSV 表格视图</span>
+      <span id="csv-meta" style="font-size:12.5px;color:var(--text-dim)">—</span>
+      <label style="font-size:12px">分隔符</label>
+      <select class="select" id="csv-delim" title="切换分隔符解析方式">
+        <option value=",">逗号 ,</option>
+        <option value="&#9;">制表符 Tab</option>
+        <option value=";">分号 ;</option>
+        <option value="|">竖线 |</option>
+      </select>
+      <input type="text" id="csv-filter" placeholder="筛选行（关键字）..." style="height:29px;width:180px;border:1px solid var(--border-strong);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--text)">
+      <button class="btn bordered" id="csv-add-row" title="在末尾新增一行">+ 行</button>
+      <button class="btn bordered" id="csv-add-col" title="在末尾新增一列">+ 列</button>
+      <button class="btn bordered" id="csv-del-row" title="删除当前选中行">删行</button>
+      <span class="tb-spacer"></span>
+      <button class="btn bordered" id="csv-prev">上一页</button>
+      <span id="csv-page-info" style="font-size:12px;color:var(--text-dim)">1/1</span>
+      <button class="btn bordered" id="csv-next">下一页</button>
+      <button class="btn bordered" id="csv-to-source" title="把表格内容同步回文本源码并关闭表格视图">返回源码</button>
+    </div>
+    <div class="csv-table-wrap" id="csv-table-wrap">
+      <table class="csv-table" id="csv-table"></table>
+      <div id="csv-empty" class="ol-empty" style="display:none;padding:30px">没有匹配筛选条件的行</div>
+    </div>
+  </div>
+
+  <!-- JSON 树形折叠视图模式 -->
+  <div id="json-tree-pane" style="display:none;flex:1;flex-direction:column;min-width:0;min-height:0;">
+    <div class="big-bar">
+      <span class="big-badge">JSON 树形视图</span>
+      <input type="text" id="jt-filter" placeholder="筛选键名或字符串值..." style="height:29px;width:200px;border:1px solid var(--border-strong);border-radius:6px;padding:0 8px;background:var(--panel);color:var(--text)">
+      <label style="font-size:12px">展开</label>
+      <select class="select" id="jt-depth" title="展开层级">
+        <option value="1">1 层</option>
+        <option value="2" selected>2 层</option>
+        <option value="3">3 层</option>
+      </select>
+      <button class="btn bordered" id="jt-apply-depth">应用层级</button>
+      <button class="btn bordered" id="jt-collapse-all">全部折叠</button>
+      <button class="btn bordered" id="jt-copy-path" title="复制当前选中节点的 JSON 路径">复制路径</button>
+      <span id="jt-info" style="font-size:12px;color:var(--text-dim)"></span>
+      <span class="tb-spacer"></span>
+      <button class="btn bordered" id="jt-apply-src" title="格式化写回源码并关闭树视图">格式化写回源码</button>
+      <button class="btn bordered" id="jt-close" title="返回源码">返回源码</button>
+    </div>
+    <div class="jt-breadcrumb" id="jt-breadcrumb">$</div>
+    <div class="jt-body" id="jt-body"></div>
+  </div>
+
+  <!-- 文档差异对比视图（Beyond Compare 风格） -->
+  <div id="diff-pane" style="display:none;flex:1;flex-direction:column;min-width:0;min-height:0;">
+    <div class="big-bar">
+      <span class="big-badge">差异对比</span>
+      <span class="diff-side-tag">左</span>
+      <select class="select diff-sel" id="diff-left-sel" title="选择左侧文档（已打开的文本标签）"></select>
+      <button class="btn bordered" id="diff-pick-left" title="从磁盘选择左侧文件（只读加载，不改动已打开标签）">选文件…</button>
+      <button class="btn bordered" id="diff-swap" title="交换左右两侧的文档">⇄ 交换</button>
+      <span class="diff-side-tag">右</span>
+      <select class="select diff-sel" id="diff-right-sel" title="选择右侧文档（已打开的文本标签）"></select>
+      <button class="btn bordered" id="diff-pick-right" title="从磁盘选择右侧文件（只读加载，不改动已打开标签）">选文件…</button>
+      <span class="tb-spacer"></span>
+      <button class="btn primary" id="diff-refresh" title="按当前选择的文档重新计算差异">重新比较</button>
+      <button class="btn bordered" id="diff-close">返回编辑</button>
+    </div>
+    <div class="big-bar diff-nav-bar">
+      <span class="diff-stat" id="diff-summary">—</span>
+      <button class="btn bordered" id="diff-prev" title="跳到上一处差异块 (Shift+F7)">↑ 上一处</button>
+      <button class="btn bordered" id="diff-next" title="跳到下一处差异块 (F7)">↓ 下一处</button>
+      <span id="diff-pos" class="diff-pos">0 / 0</span>
+      <label class="chk-label" title="折叠连续多行完全相同的区域（点击折叠条可展开查看）"><input type="checkbox" id="diff-fold-eq" checked> 折叠相同行</label>
+      <label class="chk-label" title="左右两栏同步上下滚动"><input type="checkbox" id="diff-sync-scroll" checked> 同步滚动</label>
+      <span class="tb-spacer"></span>
+      <span class="diff-legend"><i class="lg-del"></i>左有右无 <i class="lg-add"></i>右有左无 <i class="lg-mod"></i>行内改动</span>
+    </div>
+    <div class="diff-body" id="diff-body">
+      <div class="diff-col" id="diff-left-col"></div>
+      <div class="diff-sep-v"></div>
+      <div class="diff-col" id="diff-right-col"></div>
+    </div>
+  </div>
+  </div><!-- /primary-slot -->
+
+  <div id="split-divider" class="split-divider" style="display:none" title="拖动调整主窗格与对照窗格比例"></div>
+  <div id="secondary-pane" class="secondary-pane" style="display:none">
+    <div class="sec-bar">
+      <span class="sec-badge">对照</span>
+      <select class="select sec-tab-select" id="sec-tab-select" title="选择在对照窗格中显示哪个已打开的标签"></select>
+      <div class="seg sec-seg">
+        <button data-sec-dir="row" class="active" title="左右并排显示">左右</button>
+        <button data-sec-dir="col" title="上下排列显示">上下</button>
+      </div>
+      <button class="btn bordered sec-mini" id="sec-swap" title="交换主窗格与对照窗格中的文档">交换</button>
+      <label class="chk-label" title="主窗格滚动时按比例同步滚动对照窗格"><input type="checkbox" id="sec-sync-scroll"> 同步滚动</label>
+      <button class="btn bordered sec-mini" id="sec-preview-btn" style="display:none" title="Markdown 文档在源码与渲染预览之间切换">预览</button>
+      <span class="tb-spacer"></span>
+      <button class="btn icon sec-mini" id="sec-close" title="关闭对照窗格">✕</button>
+    </div>
+    <div class="sec-body" id="sec-body">
+      <div class="sec-editor-wrap" id="sec-editor-wrap">
+        <pre class="sec-hl" id="sec-hl" aria-hidden="true"><code id="sec-hl-code"></code></pre>
+        <textarea id="sec-editor" spellcheck="false" wrap="off" aria-label="对照窗格编辑器"></textarea>
+      </div>
+      <div id="sec-preview-scroll" class="sec-preview-scroll" style="display:none"><article class="markdown-body" id="sec-preview"></article></div>
+    </div>
+    <div class="sec-foot"><span id="sec-file-label">未选择标签</span><span id="sec-dirty-label"></span></div>
+  </div>
+</div>
+
+<div id="find-results-panel" class="find-results-panel" style="display:none">
+  <div class="frp-header">
+    <strong>跨文件查找结果</strong><span id="frp-summary"></span>
+    <span class="tb-spacer"></span>
+    <button class="btn bordered frp-btn" id="frp-replace-all" title="把列出的全部匹配替换为「替换为」框内容（只改内存不自动写盘，标签标为未保存由你确认保存）">替换全部</button>
+    <button class="btn bordered frp-btn" id="frp-copy" title="复制结果清单文本到剪贴板">复制列表</button>
+    <button class="btn icon frp-btn" id="frp-close" title="关闭结果列表">✕</button>
+  </div>
+  <div class="frp-body" id="frp-body"></div>
+</div>
+
+<footer class="statusbar">
+  <div class="status-left">
+    <span class="status-path" id="status-path" title="文件完整路径">未命名.txt</span>
+    <span id="status-enc" class="status-click" title="点击切换保存编码（UTF-8 → UTF-8 BOM → GB18030）">UTF-8</span>
+    <span id="status-nl" class="status-click" title="点击切换换行符（CRLF ↔ LF）">CRLF</span>
+  </div>
+  <div class="status-right">
+    <span id="status-words">0 字</span>
+    <span id="status-lines">1 行</span>
+    <span id="status-cursor">行 1，列 1</span>
+  </div>
+</footer>
+
+<div class="overlay" id="confirm-modal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3 id="cm-title">确认</h3><button class="modal-x" id="cm-x" title="关闭（等同取消）">✕</button></div>
+    <div class="modal-body" id="cm-body"></div>
+    <div class="modal-foot" id="cm-foot"></div>
+  </div>
+</div>
+
+<div class="overlay" id="input-modal">
+  <div class="modal" role="dialog" aria-modal="true" style="width:440px">
+    <div class="modal-head"><h3 id="im-title">输入</h3><button class="modal-x" id="im-x" title="取消并关闭">✕</button></div>
+    <div class="modal-body">
+      <p id="im-desc" style="margin-top:0"></p>
+      <input type="text" id="im-input" style="width:100%;height:34px;border:1px solid var(--border-strong);border-radius:6px;padding:0 10px;background:var(--panel);color:var(--text);font-size:14px">
+      <div id="im-err" style="color:var(--danger);font-size:12px;margin-top:6px;display:none"></div>
+    </div>
+    <div class="modal-foot"><button class="btn bordered" id="im-cancel">取消</button><button class="btn primary" id="im-ok">确定</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="help-modal">
+  <div class="modal" role="dialog" aria-modal="true" style="width:600px">
+    <div class="modal-head"><h3>使用说明</h3><button class="modal-x" data-close-modal="help-modal" title="关闭 (Esc)">✕</button></div>
+    <div class="modal-body" style="font-size:13px;line-height:1.7">
+      <ul style="margin:0;padding-left:18px">
+        <li><strong>打开与编辑</strong>：支持多标签、拖入多文件；自动按后缀着色，点「识别」可按内容切换语法。超过 8MB 自动进入只读分页秒开与全文搜索。</li>
+        <li><strong>Markdown</strong>：实时预览、大纲目录、任务勾选，Ctrl+1/2/3 切换编辑/分屏/预览。</li>
+        <li><strong>格式化与工具</strong>：「格式化 ▾」按语言选格式方式，也含 JSON/XML 校验与转义；另有 JSON 树、表格与编码转换。</li>
+        <li><strong>不可见字符与折叠</strong>：「显示 ▾」勾选不可见字符；「折叠 ▾」或行号旁小三角折叠代码层级；「注释」按当前语法加注释。新建默认 TXT，切换语法只改显示方式。</li>
+        <li><strong>截图</strong>：截图快捷键为系统全局快捷键，最小化、驻留托盘或在其它软件中都可用；框选标注后点「保存截图」即复制到剪贴板。</li>
+        <li><strong>数据保护</strong>：未保存内容定时本机快照、外部修改先提醒；批量关闭文件时逐个询问保存/不保存。</li>
+      </ul>
+      <p style="margin:10px 0 6px"><strong>常用快捷键</strong>：</p>
+      <div class="shortcut-grid">
+        <div><kbd>Ctrl+O</kbd> 打开</div><div><kbd>Ctrl+S</kbd> 保存</div>
+        <div><kbd>Ctrl+F</kbd> 查找 / <kbd>Ctrl+H</kbd> 替换</div><div><kbd>Ctrl+Shift+F</kbd> 按语言格式化</div>
+        <div><kbd>Ctrl+Shift+A</kbd> 全局截图</div><div><kbd>Ctrl+Alt+U</kbd> 显示所有字符开关</div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn primary" id="btn-help-close">关闭</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="settings-modal">
+  <div class="modal" role="dialog" aria-modal="true" style="width:680px">
+    <div class="modal-head"><h3>设置</h3><button class="modal-x" data-close-modal="settings-modal" title="关闭 (Esc)">✕</button></div>
+    <div class="modal-body">
+      <div class="setting-row">
+        <div><div>界面主题</div><div class="desc">代码高亮配色随主题自动适配</div></div>
+        <select class="select" id="set-theme"><option value="light">浅色</option><option value="dark">深色</option></select>
+      </div>
+      <div class="setting-row">
+        <div><div>编辑器字号</div><div class="desc">范围 12–24px</div></div>
+        <input type="number" class="num-input" id="set-fontsize" min="12" max="24" value="14">
+      </div>
+      <div class="setting-row">
+        <div><div>界面缩放</div><div class="desc">调整整体界面大小</div></div>
+        <select class="select" id="set-ui-zoom">
+          <option value="0.8">80%</option>
+          <option value="0.9">90%</option>
+          <option value="1">100%</option>
+          <option value="1.1">110%</option>
+          <option value="1.25">125%</option>
+          <option value="1.35">135%</option>
+          <option value="1.5">150%</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div><div>自动换行</div><div class="desc">长行自动折行</div></div>
+        <input type="checkbox" id="set-wrap" style="width:17px;height:17px">
+      </div>
+      <div class="setting-row">
+        <div><div>源码语法着色</div><div class="desc">超过 1.5 万行自动关闭</div></div>
+        <input type="checkbox" id="set-hl" checked style="width:17px;height:17px">
+      </div>
+      <div class="setting-row">
+        <div><div>点窗口右上角「×」时</div><div class="desc">最小化到托盘会先逐个确认关闭文件</div></div>
+        <select class="select" id="set-close-action"><option value="exit">直接退出程序</option><option value="tray">最小化到系统托盘</option></select>
+      </div>
+      <div class="setting-row" style="align-items:flex-start">
+        <div style="min-width:0;flex:1;padding-right:12px">
+          <div>数据保存位置</div>
+          <div class="desc">偏好与恢复副本的存放目录</div>
+          <div class="data-dir-path" id="set-data-dir-path" title="">读取中...</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <button class="btn bordered" id="btn-change-data-dir">更改目录</button>
+          <button class="btn bordered" id="btn-reset-data-dir">恢复默认</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div>桌面快捷方式</div><div class="desc">生成或更新桌面快捷方式</div></div>
+        <button class="btn bordered" id="btn-make-shortcut">创建到桌面</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>右键菜单「用 Onyx 打开」</div>
+          <div class="desc" id="ctx-status">读取状态中...</div>
+        </div>
+        <button class="btn bordered" id="btn-ctx-toggle">开启</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>双击 .md 文件默认用 Onyx 打开</div>
+          <div class="desc" id="def-status">读取状态中...</div>
+        </div>
+        <button class="btn bordered" id="btn-def-toggle">开启</button>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn primary" id="btn-settings-close">关闭</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="privacy-modal">
+  <div class="modal priv-modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3>隐私与安全说明</h3><button class="modal-x" data-close-modal="privacy-modal" title="关闭 (Esc)">✕</button></div>
+    <div class="modal-body priv-body">
+      <div class="priv-cards">
+        <div class="priv-card"><strong>零网络外联</strong><span>无遥测、不检查更新、不监听端口，CSP 禁联网</span></div>
+        <div class="priv-card"><strong>内存会话</strong><span>网页缓存不持久化落盘，退出自动清缓存</span></div>
+        <div class="priv-card"><strong>本地可控</strong><span>所有本地记录透明可见，可一键清除</span></div>
+      </div>
+      <h4 class="priv-h4">本机写入的文件明细</h4>
+      <table class="priv-table">
+        <thead><tr><th>文件 / 位置</th><th>存放内容</th><th>是否含正文</th></tr></thead>
+        <tbody>
+          <tr><td><code>preferences.json</code></td><td>主题、字号、界面缩放、大纲宽度、不可见字符选项、关闭行为等偏好</td><td class="priv-no">不含</td></tr>
+          <tr><td><code>keybindings.json</code></td><td>你自定义的快捷键组合字符串</td><td class="priv-no">不含</td></tr>
+          <tr><td><code>recent_files.json</code></td><td>最近打开路径记录</td><td class="priv-warn">仅路径</td></tr>
+          <tr><td><code>crash_snapshot.json</code></td><td>开启自动备份且有未保存修改时每 30 秒暂存，正常关窗自动删除</td><td class="priv-yes">未保存正文</td></tr>
+          <tr><td><code>recovery_backup.json</code></td><td>仅当你主动选「不保存」时保留的恢复副本，恢复或手动删除后清除</td><td class="priv-yes">未保存正文</td></tr>
+          <tr><td><code>pasted_images/</code> 与文档旁 <code>images/</code></td><td>你在编辑器里按 Ctrl+V 粘贴截图时，由你主动触发保存的图片</td><td class="priv-warn">仅主动粘贴图片</td></tr>
+        </tbody>
+      </table>
+      <p class="priv-note">当前数据目录：<code id="data-dir-desc">程序目录\OnyxData</code>自定义目录时程序目录下的 OnyxData.location.json 仅记录路径。</p>
+
+      <h4 class="priv-h4">隐私控制</h4>
+      <div class="setting-row" style="padding:8px 0">
+        <div><div>自动备份未保存内容</div><div class="desc">开启：每 30 秒暂存未保存标签并在选「不保存」时保留恢复副本；<strong>关闭后绝不把正文写进任何隐藏文件</strong>，关闭瞬间立即删除已有备份</div></div>
+        <input type="checkbox" id="set-auto-backup" checked style="width:18px;height:18px;flex-shrink:0">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn bordered" id="btn-open-data-dir">打开数据目录查看</button>
+        <button class="btn bordered" id="btn-clear-traces">清除最近列表与全部恢复副本</button>
+      </div>
+
+      <h4 class="priv-h4">安全机制说明</h4>
+      <ul class="sec-list">
+        <li>完全离线：不启动本地 HTTP 服务、不监听端口、不连接任何远程服务器；无账号、无统计上报、无自动更新检查。</li>
+        <li>严格 CSP：connect-src 'none' 禁止页面发出任何网络请求；脚本仅放行本软件内嵌代码的精确 SHA-256 哈希，禁用 eval。</li>
+        <li>防 XSS：Markdown 经 DOMPurify 白名单消毒；外部链接确认后才调系统浏览器；本地链接绝不直接执行。</li>
+        <li>防追踪：远程图片与外链 CSS 背景图一律不加载（CSP img-src 仅允许本地 data/blob），可一键复制链接自行查看；本地图片仅内存转 data URI。</li>
+        <li>文件安全：读取前二进制嗅探，禁止写入可执行后缀/NTFS 隐藏流/设备名；不访问 UNC 网络路径以防泄露内网 NTLM 凭据哈希；原子写入防断电写坏；XML 禁 DTD 防 XXE；大文件正则搜索在隔离子进程执行并带超时强杀。</li>
+      </ul>
+    </div>
+    <div class="modal-foot"><button class="btn primary" data-close-modal="privacy-modal">关闭</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="hotkeys-modal">
+  <div class="modal hk-modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h3>自定义快捷键</h3><button class="modal-x" data-close-modal="hotkeys-modal" title="关闭 (Esc)">✕</button></div>
+    <div class="hk-toolbar">
+      <input type="text" id="hk-search" placeholder="搜索动作或按键（如：保存、Ctrl+S）" aria-label="搜索快捷键动作" />
+      <span class="hk-toolbar-tip">点「修改」后按下新组合</span>
+      <button class="btn bordered" id="hk-reset-all" title="把所有快捷键恢复为出厂默认">全部恢复默认</button>
+    </div>
+    <div class="hk-main">
+      <aside class="hk-cats" id="hk-cats" aria-label="快捷键分类"></aside>
+      <div class="hk-list-wrap">
+        <div class="hk-list-head"><span>功能动作</span><span>快捷键组合</span><span>操作</span></div>
+        <div class="hk-list" id="hk-list"></div>
+      </div>
+    </div>
+    <div class="hk-conflict-bar" id="hk-conflict-bar" style="display:none">
+      <span id="hk-conflict-text"></span>
+      <span style="flex:1"></span>
+      <button class="btn primary" id="hk-conflict-overwrite" style="height:26px">覆盖绑定</button>
+      <button class="btn bordered" id="hk-conflict-retry" style="height:26px">重新输入</button>
+      <button class="btn bordered" id="hk-conflict-cancel" style="height:26px">取消</button>
+    </div>
+    <div class="hk-status" id="hk-status">更改即时保存并立即生效。录制时：Esc 取消、Backspace 清空绑定。</div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<!--SCRIPTS-->
+</body>
+</html>

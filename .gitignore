@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+venv_build/
+
+# Build outputs
+backend_build/work/
+backend_build/*.toc
+backend_build/*.pkg
+backend_build/*.pyz
+backend_dist/
+electron_app/node_modules/
+electron_app/release_*/
+electron_app/dist/
+web/index.html
+electron_app/index.html
+Onyx.exe
+Onyx.running_old.exe
+*.nsis.7z
+*.nsis.uninstaller.exe
+
+# Runtime data
+OnyxData/
+OnyxData.location.json
+**/pasted_images/
+**/images/
+*.log
+
+# Tests / temp artifacts
+tests/_o_*
+tests/*.result.json
+tests/*.err
+tests/*_summary*.json
+tests/snapcheck_*.txt
+docs_screenshots/*.tmp.png
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
